@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cubo 3D con Efecto de Vidrio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            perspective: 1000px;
+            font-family: Arial, sans-serif;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .scene {
+            width: 200px;
+            height: 200px;
+            perspective: 800px;
+            position: relative;
+            cursor: grab;
+        }
+
+        .scene:active {
+            cursor: grabbing;
+        }
+
+        @media (min-width: 768px) {
+            .scene {
+                width: 300px;
+                height: 300px;
+            }
+        }
+
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(-15deg) rotateY(-15deg);
+            animation: rotate 20s infinite linear;
+            transition: transform 0.1s ease-out;
+        }
+
+        .face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            backface-visibility: visible;
+            border: 2px solid rgba(255, 0, 150, 0.5);
+            box-shadow: 
+                0 0 20px rgba(255, 0, 150, 0.7),
+                inset 0 0 30px rgba(255, 0, 150, 0.4);
+            background: rgba(0, 0, 0, 0.1);
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .face::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, 
+                rgba(255, 0, 150, 0.2) 0%, 
+                rgba(255, 0, 150, 0) 50%, 
+                rgba(255, 0, 150, 0.2) 100%);
+            pointer-events: none;
+        }
+
+        .face img {
+            width: 90%;
+            height: 90%;
+            object-fit: cover;
+            border-radius: 5px;
+            pointer-events: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-drag: none;
+            -khtml-user-drag: none;
+            -moz-user-drag: none;
+            -o-user-drag: none;
+            user-drag: none;
+        }
+
+        .front  { transform: rotateY(0deg) translateZ(100px); }
+        .back   { transform: rotateY(180deg) translateZ(100px); }
+        .right  { transform: rotateY(90deg) translateZ(100px); }
+        .left   { transform: rotateY(-90deg) translateZ(100px); }
+        .top    { transform: rotateX(90deg) translateZ(100px); }
+        .bottom { transform: rotateX(-90deg) translateZ(100px); }
+
+        @media (min-width: 768px) {
+            .front  { transform: rotateY(0deg) translateZ(150px); }
+            .back   { transform: rotateY(180deg) translateZ(150px); }
+            .right  { transform: rotateY(90deg) translateZ(150px); }
+            .left   { transform: rotateY(-90deg) translateZ(150px); }
+            .top    { transform: rotateX(90deg) translateZ(150px); }
+            .bottom { transform: rotateX(-90deg) translateZ(150px); }
+        }
+
+        @keyframes rotate {
+            from { transform: rotateX(-15deg) rotateY(0deg); }
+            to { transform: rotateX(-15deg) rotateY(360deg); }
+        }
+
+        /* Fondo de estrellas */
+        #stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.2; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fondo de estrellas -->
+    <div id="stars"></div>
+
+    <div class="scene">
+        <div class="cube">
+            <div class="face front">
+                <img src="feliz.jpg" alt="Frente">
+            </div>
+            <div class="face back">
+                <img src="foca.jpg" alt="Atrás">
+            </div>
+            <div class="face right">
+                <img src="meme.jpg" alt="Derecha">
+            </div>
+            <div class="face left">
+                <img src="amigos.jpg" alt="Izquierda">
+            </div>
+            <div class="face top">
+                <img src="jelix.jpg" alt="Arriba">
+            </div>
+            <div class="face bottom">
+                <img src="ñelis.jpg" alt="Abajo">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Crear estrellas de fondo
+            createStars();
+            
+            // Elementos del DOM
+            const cube = document.querySelector('.cube');
+            const scene = document.querySelector('.scene');
+            
+            // Variables
+            let isDragging = false;
+            let previousMouseX = 0;
+            let previousMouseY = 0;
+            let rotateX = -15;
+            let rotateY = -15;
+            let velocityX = 0;
+            let velocityY = 0;
+            let lastTime = 0;
+            let isAutoRotating = true;
+            
+            // Prevenir menú contextual en toda la página
+            document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                return false;
+            });
+            
+            // Rotación con mouse/touch
+            scene.addEventListener('mousedown', startDrag);
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', stopDrag);
+            
+            scene.addEventListener('touchstart', startDragTouch, { passive: false });
+            document.addEventListener('touchmove', dragTouch, { passive: false });
+            document.addEventListener('touchend', stopDrag);
+            
+            // Inertia animation
+            function animate(time) {
+                if (!lastTime) lastTime = time;
+                const deltaTime = (time - lastTime) / 16;
+                lastTime = time;
+                
+                if (!isDragging && (Math.abs(velocityX) > 0.1 || Math.abs(velocityY) > 0.1)) {
+                    // Apply friction
+                    velocityX *= 0.95;
+                    velocityY *= 0.95;
+                    
+                    // Update rotation
+                    rotateY += velocityX * deltaTime;
+                    rotateX += velocityY * deltaTime;
+                    
+                    cube.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                } else if (!isDragging && isAutoRotating) {
+                    // Continue auto-rotation when not dragging
+                    rotateY += 0.5;
+                    cube.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                }
+                
+                requestAnimationFrame(animate);
+            }
+            
+            requestAnimationFrame(animate);
+            
+            // Funciones
+            function createStars() {
+                const starsContainer = document.getElementById('stars');
+                const starCount = 200;
+                
+                for (let i = 0; i < starCount; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    
+                    // Tamaño aleatorio
+                    const size = Math.random() * 3;
+                    star.style.width = `${size}px`;
+                    star.style.height = `${size}px`;
+                    
+                    // Posición aleatoria
+                    star.style.left = `${Math.random() * 100}%`;
+                    star.style.top = `${Math.random() * 100}%`;
+                    
+                    // Animación aleatoria
+                    star.style.animationDelay = `${Math.random() * 5}s`;
+                    star.style.animationDuration = `${2 + Math.random() * 3}s`;
+                    
+                    starsContainer.appendChild(star);
+                }
+            }
+            
+            function startDrag(e) {
+                isDragging = true;
+                isAutoRotating = false;
+                previousMouseX = e.clientX;
+                previousMouseY = e.clientY;
+                velocityX = 0;
+                velocityY = 0;
+                scene.style.cursor = 'grabbing';
+                e.preventDefault();
+            }
+            
+            function startDragTouch(e) {
+                isDragging = true;
+                isAutoRotating = false;
+                previousMouseX = e.touches[0].clientX;
+                previousMouseY = e.touches[0].clientY;
+                velocityX = 0;
+                velocityY = 0;
+                e.preventDefault();
+            }
+            
+            function drag(e) {
+                if (!isDragging) return;
+                
+                const deltaX = e.clientX - previousMouseX;
+                const deltaY = e.clientY - previousMouseY;
+                
+                // Calculate velocity for inertia
+                velocityX = deltaX * 0.5;
+                velocityY = deltaY * 0.5;
+                
+                // Update rotation
+                rotateY += deltaX * 0.5;
+                rotateX -= deltaY * 0.5;
+                
+                cube.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                
+                previousMouseX = e.clientX;
+                previousMouseY = e.clientY;
+                
+                e.preventDefault();
+            }
+            
+            function dragTouch(e) {
+                if (!isDragging) return;
+                
+                const deltaX = e.touches[0].clientX - previousMouseX;
+                const deltaY = e.touches[0].clientY - previousMouseY;
+                
+                // Calculate velocity for inertia
+                velocityX = deltaX * 0.5;
+                velocityY = deltaY * 0.5;
+                
+                // Update rotation
+                rotateY += deltaX * 0.5;
+                rotateX -= deltaY * 0.5;
+                
+                cube.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                
+                previousMouseX = e.touches[0].clientX;
+                previousMouseY = e.touches[0].clientY;
+                
+                e.preventDefault();
+            }
+            
+            function stopDrag() {
+                isDragging = false;
+                scene.style.cursor = 'grab';
+                
+                // Reactivar rotación automática después de un tiempo sin interacción
+                setTimeout(() => {
+                    isAutoRotating = true;
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
